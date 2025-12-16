@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Expense Tracker</title>
+
+<style>
+/* -------------------------------------------------
+   LIGHT THEME (default)
+------------------------------------------------- */
+:root{
+  --bg:#f6f8fa;
+  --card:#ffffff;
+  --text:#0f172a;
+  --muted:#6b7280;
+  --accent:#2563eb;
+  --danger:#ef4444;
+  --success:#16a34a;
+}
+
+/* -------------------------------------------------
+   DARK THEME
+------------------------------------------------- */
+[data-theme="dark"]{
+  --bg:#0f172a;
+  --card:#1e293b;
+  --text:#f1f5f9;
+  --muted:#94a3b8;
+  --accent:#3b82f6;
+  --danger:#ef4444;
+  --success:#22c55e;
+}
+
+*{box-sizing:border-box; font-family: Inter, sans-serif;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  transition:0.3s background, 0.3s color;
+}
+.wrap{max-width:980px;margin:28px auto;padding:20px}
+
+header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:18px
+}
+header h1{font-size:20px;margin:0}
+header p{margin:0;color:var(--muted);font-size:13px}
+
+.theme-toggle{
+  padding:8px 12px;
+  border-radius:8px;
+  background:var(--card);
+  border:1px solid #cbd5e1;
+  cursor:pointer;
+  font-size:14px;
+  transition:0.3s;
+}
+[data-theme="dark"] .theme-toggle{
+  background:#334155;
+  border-color:#475569;
+  color:#f1f5f9;
+}
+
+/* Layout */
+.grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+@media(max-width:880px){.grid{grid-template-columns:1fr;}.right-panel{order:-1}}
+
+/* Cards */
+.card{
+  background:var(--card);
+  border-radius:12px;
+  padding:16px;
+  box-shadow:0 6px 18px rgba(12,18,27,0.06)
+}
+
+/* Form */
+form .row{display:flex;gap:10px;margin-bottom:10px}
+form .row .field{flex:1}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+
+input, select{
+  width:100%;
+  padding:10px;
+  border-radius:8px;
+  border:1px solid #e2e8f0;
+  font-size:14px;
+  background:var(--card);
+  color:var(--text);
+  transition:0.3s;
+}
+
+button{
+  background:var(--accent);
+  color:white;
+  padding:10px 12px;
+  border-radius:8px;
+  border:0;
+  font-weight:600;
+  cursor:pointer;
+}
+button.ghost{
+  background:transparent;
+  color:var(--accent);
+  border:1px solid #3b82f6;
+}
+button.danger{background:var(--danger)}
+
+/* Summary */
+.summary{display:flex;gap:10px;margin-top:12px}
+.tile{
+  flex:1;
+  padding:12px;
+  border-radius:10px;
+  background:#fafafa;
+  text-align:center;
+}
+[data-theme="dark"] .tile{
+  background:#1e293b;
+}
+
+.tile h3{margin:0;font-size:14px;color:var(--muted)}
+.tile p{margin:6px 0 0;font-size:18px;font-weight:700}
+
+/* Controls */
+.controls{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.controls input[type=search]{
+  flex:1;
+  padding:8px;
+  border-radius:8px;
+  border:1px solid #e2e8f0;
+  background:var(--card);
+  color:var(--text);
+}
+
+/* List */
+.list{margin-top:10px}
+.item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px;
+  border-radius:10px;
+  border:1px solid #e2e8f0;
+  margin-bottom:8px;
+  background:var(--card);
+  transition:0.3s;
+}
+[data-theme="dark"] .item{
+  border-color:#334155;
+}
+
+.meta{display:flex;gap:10px;align-items:center}
+.dot{
+  width:42px;height:42px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;color:white
+}
+.meta .sub{font-size:12px;color:var(--muted)}
+
+.amount{font-weight:700}
+
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:16px}
+
+/* tiny buttons */
+.btns{display:flex;gap:6px}
+.btns button{padding:6px 8px;font-size:13px;border-radius:8px}
+.btns .edit{background:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a}
+[data-theme="dark"] .btns .edit{
+  background:#334155;
+  color:#f1f5f9;
+  border-color:#475569;
+}
+.btns .del{background:transparent;border:1px solid #fee2e2;color:var(--danger)}
+
+.empty{padding:24px;text-align:center;color:var(--muted)}
+</style>
+</head>
+
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Expense Tracker</h1>
+      <p>Simple, offline expense tracking using browser storage</p>
+    </div>
+
+    <!-- 🌙 Dark Mode Switch -->
+    <button class="theme-toggle" id="themeToggle">🌙 Dark Mode</button>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT PANEL -->
+    <section class="card">
+      <div class="controls">
+        <input type="search" id="q" placeholder="Search by title or category...">
+        <select id="monthFilter"><option value="all">All months</option></select>
+        <button class="ghost" id="clearAll">Clear All</button>
+      </div>
+
+      <div class="list" id="list"></div>
+      <div id="empty" class="empty" style="display:none">No expenses yet. Add one from the right panel.</div>
+    </section>
+
+    <!-- RIGHT PANEL -->
+    <aside class="right-panel card">
+      <form id="expenseForm">
+        <div class="row">
+          <div class="field">
+            <label for="title">Title</label>
+            <input id="title" type="text" placeholder="e.g. Grocery" required>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="amount">Amount (INR)</label>
+            <input id="amount" type="number" step="0.01" placeholder="0.00" required>
+          </div>
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category">
+              <option>Food</option>
+              <option>Transport</option>
+              <option>Shopping</option>
+              <option>Bills</option>
+              <option>Entertainment</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="date">Date</label>
+            <input id="date" type="date" required>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px">
+          <button type="submit" id="save">Add Expense</button>
+          <button type="button" class="ghost" id="resetBtn">Reset</button>
+        </div>
+      </form>
+
+      <div class="summary">
+        <div class="tile">
+          <h3>Total Spent</h3>
+          <p id="total">₹0.00</p>
+        </div>
+        <div class="tile">
+          <h3>This Month</h3>
+          <p id="monthTotal">₹0.00</p>
+        </div>
+      </div>
+
+      <footer><small>Data saved locally in your browser</small></footer>
+    </aside>
+
+  </div>
+</div>
+
+<script>
+/* ========== DARK MODE LOGIC ========== */
+const themeToggle = document.getElementById("themeToggle");
+const savedTheme = localStorage.getItem("theme") || "light";
+document.documentElement.setAttribute("data-theme", savedTheme);
+updateButton(savedTheme);
+
+themeToggle.addEventListener("click", () => {
+  const newTheme =
+    document.documentElement.getAttribute("data-theme") === "light"
+      ? "dark"
+      : "light";
+
+  document.documentElement.setAttribute("data-theme", newTheme);
+  localStorage.setItem("theme", newTheme);
+  updateButton(newTheme);
+});
+
+function updateButton(theme){
+  themeToggle.textContent = theme === "light" ? "🌙 Dark Mode" : "☀️ Light Mode";
+}
+
+/* ============ EXPENSE TRACKER CODE (same as yours, untouched) =========== */
+
+const STORAGE_KEY = 'simple_expenses_v1';
+let expenses = [];
+let editingId = null;
+
+const listEl = document.getElementById('list');
+const totalEl = document.getElementById('total');
+const monthTotalEl = document.getElementById('monthTotal');
+const qEl = document.getElementById('q');
+const monthFilterEl = document.getElementById('monthFilter');
+
+const form = document.getElementById('expenseForm');
+const titleEl = document.getElementById('title');
+const amountEl = document.getElementById('amount');
+const categoryEl = document.getElementById('category');
+const dateEl = document.getElementById('date');
+const saveBtn = document.getElementById('save');
+const resetBtn = document.getElementById('resetBtn');
+const clearAllBtn = document.getElementById('clearAll');
+
+function uid(){return Math.random().toString(36).slice(2,9)}
+function formatDateISO(d){ return new Date(d).toLocaleDateString() }
+
+/* Load + Render */
+init();
+function init(){ load(); populateMonths(); render(); }
+function load(){
+  try{ expenses = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [] }
+  catch{ expenses = [] }
+}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses)) }
+
+/* Month Filter */
+function populateMonths(){
+  const months = new Set(
+    expenses.map(e=>{
+      const d = new Date(e.date);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`
+    })
+  );
+  monthFilterEl.innerHTML = '<option value="all">All months</option>';
+  [...months].sort().forEach(m=>{
+    const [y,mm] = m.split("-");
+    const opt = document.createElement('option');
+    opt.value = m;
+    opt.textContent = new Date(y,mm-1,1).toLocaleString('default',{month:'short',year:'numeric'});
+    monthFilterEl.appendChild(opt);
+  });
+}
+
+function pickColor(cat){
+  const map = {
+    Food:'#ef4444', Transport:'#f59e0b', Shopping:'#6366f1',
+    Bills:'#14b8a6', Entertainment:'#f97316', Other:'#64748b'
+  };
+  return map[cat]||'#64748b';
+}
+
+function render(){
+  const q = qEl.value.toLowerCase();
+  const mf = monthFilterEl.value;
+
+  let items = expenses.slice().sort((a,b)=> new Date(b.date)-new Date(a.date));
+  if(q) items = items.filter(i => i.title.toLowerCase().includes(q));
+  if(mf !== 'all') items = items.filter(i => i.date.startsWith(mf));
+
+  listEl.innerHTML = '';
+  if(items.length===0){
+    document.getElementById('empty').style.display='block';
+    return;
+  }
+  document.getElementById('empty').style.display='none';
+
+  items.forEach(it=>{
+    const el = document.createElement('div');
+    el.className="item";
+
+    el.innerHTML = `
+      <div class="meta">
+        <div class="dot" style="background:${pickColor(it.category)}">${it.category[0]}</div>
+        <div>
+          <div class="title">${it.title}</div>
+          <div class="sub">${formatDateISO(it.date)} • ${it.category}</div>
+        </div>
+      </div>
+      <div>
+        <div class="amount">₹${Number(it.amount).toFixed(2)}</div>
+        <div class="btns">
+          <button class="edit" onclick="startEdit('${it.id}')">Edit</button>
+          <button class="del" onclick="removeItem('${it.id}')">Delete</button>
+        </div>
+      </div>
+    `;
+
+    listEl.appendChild(el);
+  });
+
+  updateSummary();
+}
+
+function updateSummary(){
+  const total = expenses.reduce((s,i)=>s+Number(i.amount),0);
+  totalEl.textContent = `₹${total.toFixed(2)}`;
+
+  const now = new Date();
+  const month = expenses.filter(i=>{
+    const d = new Date(i.date);
+    return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+  }).reduce((s,i)=>s+Number(i.amount),0);
+
+  monthTotalEl.textContent = `₹${month.toFixed(2)}`;
+}
+
+/* Events */
+form.addEventListener("submit", e=>{
+  e.preventDefault();
+  const obj = {
+    id: editingId || uid(),
+    title: titleEl.value,
+    amount: Number(amountEl.value),
+    category: categoryEl.value,
+    date: dateEl.value
+  };
+  if(editingId){
+    const i = expenses.findIndex(x=>x.id===editingId);
+    expenses[i] = obj;
+    editingId=null;
+    saveBtn.textContent="Add Expense";
+  } else {
+    expenses.push(obj);
+  }
+  save(); render(); form.reset();
+});
+
+resetBtn.onclick = () => { editingId=null; saveBtn.textContent="Add Expense"; form.reset(); }
+
+function startEdit(id){
+  const it = expenses.find(x=>x.id===id);
+  editingId=id;
+  titleEl.value=it.title;
+  amountEl.value=it.amount;
+  categoryEl.value=it.category;
+  dateEl.value=it.date;
+  saveBtn.textContent="Update";
+}
+
+function removeItem(id){
+  if(confirm("Delete this item?")){
+    expenses = expenses.filter(x=>x.id!==id);
+    save(); render();
+  }
+}
+
+clearAllBtn.onclick = ()=>{
+  if(confirm("Clear all expenses?")){
+    expenses=[]; save(); render();
+  }
+};
+
+qEl.oninput = debounce(()=>render(),200);
+monthFilterEl.onchange = ()=>render();
+
+function debounce(fn, t){ let tm; return (...a)=>{clearTimeout(tm); tm=setTimeout(()=>fn(...a),t)};}
+</script>
+</body>
+</html>
